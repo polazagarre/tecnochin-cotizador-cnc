@@ -1,0 +1,20 @@
+GUIA RAPIDA - COTIZADOR CNC LASER (PAYPAL + MERCADO PAGO + SUPABASE)
+=======================================================================
+
+1. DONACIONES ("REGALAME PARA UN CAFE")
+   - Abre "config.js" y coloca tus enlaces reales en:
+       * paypalUrl: tu enlace de PayPal.me
+       * mercadoPagoUrl: tu link de cobro/donacion de Mercado Pago
+   - Si dejas alguno vacio (""), ese boton se ocultara solo.
+
+2. LOGIN PARA COMENTARIOS DE @TECNOCHINPEDRO (SUPABASE GRATIS)
+   - Crea tu proyecto gratuito en https://supabase.com
+   - En "Authentication -> Providers -> Email", desactiva "Confirm email".
+   - En "Authentication -> Users -> Add user", crea las cuentas que daras a tus seguidores.
+   - Copia "Project URL" y "anon public key" desde "Project Settings -> API" hacia "config.js".
+   - Mientras no los pegues, funciona el usuario demo:
+       * Usuario: comunidad@tecnochinpedro.com
+       * Contrasena: cnc2026
+
+3. SUBIR A GITHUB PAGES
+   - Sube estos archivos a tu repositorio y activa GitHub Pages (Settings -> Pages).

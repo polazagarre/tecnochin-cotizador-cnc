@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotizador CNC Láser - TecnoChinPedro</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- SDK de Supabase (Auth gratuito para GitHub Pages) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR CON CANAL Y CAFECITO / DONACIÓN -->
+  <header class="yt-banner">
+    <div class="yt-info">
+      <span class="yt-badge">@TecnoChinPedro</span>
+      <div>
+        <strong>Cotizador CNC Láser — Comunidad</strong>
+        <span>Más proyectos CNC, código, IA y herramientas prácticas en YouTube.</span>
+      </div>
+    </div>
+    <div class="yt-actions">
+      <button type="button" class="btn-coffee" id="btnAbrirCafe">
+        ☕ Regálame para un café
+      </button>
+      <a class="btn-yt-secondary" href="https://www.youtube.com/@TecnoChinPedro" target="_blank" rel="noopener noreferrer">
+        Ver canal
+      </a>
+      <a class="btn-yt" href="https://www.youtube.com/@TecnoChinPedro?sub_confirmation=1" target="_blank" rel="noopener noreferrer">
+        ▶ Suscribirse
+      </a>
+    </div>
+  </header>
+
+  <!-- PANTALLA DE LOGIN (ACCESO PARA SEGUIDORES) -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-icon">🔐</div>
+      <h2>Acceso a la Herramienta</h2>
+      <p class="login-desc">
+        Esta herramienta es <strong>100% gratuita</strong> para la comunidad de <strong>TecnoChinPedro</strong>.
+        Comenta en el video del canal para recibir tu usuario y contraseña de acceso.
+      </p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Usuario / Correo asignado</label>
+          <input type="email" id="loginEmail" placeholder="ejemplo@tecnochinpedro.com" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required>
+        </div>
+        <div id="loginError" class="login-error hidden"></div>
+        <button type="submit" class="btn btn-primary" id="btnLoginSubmit">Entrar al Cotizador</button>
+      </form>
+
+      <div class="login-help">
+        <span>¿Aún no tienes tu clave?</span>
+        <a href="https://www.youtube.com/@TecnoChinPedro" target="_blank" rel="noopener noreferrer">
+          Ve al canal, comenta el video y pídela gratis →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) -->
+  <div id="appView" class="hidden">
+    <div class="user-bar">
+      <span>Sesión activa: <strong id="lblUsuarioActivo">Comunidad</strong></span>
+      <button type="button" class="btn-logout" id="btnCerrarSesion">Cerrar sesión</button>
+    </div>
+
+    <main class="container">
+      <!-- PANEL IZQUIERDO -->
+      <section class="card">
+        <div class="card-header">
+          <h1>⚡ Cotizador CNC Láser</h1>
+          <select id="currencySelect" class="currency-select">
+            <option value="MXN" data-symbol="$" selected>MXN ($)</option>
+            <option value="USD" data-symbol="US$">USD (US$)</option>
+            <option value="EUR" data-symbol="€">EUR (€)</option>
+            <option value="COP" data-symbol="$">COP ($)</option>
+            <option value="ARS" data-symbol="$">ARS ($)</option>
+            <option value="CLP" data-symbol="$">CLP ($)</option>
+          </select>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab active" id="tabCero" data-modo="cero">🪵 Pieza desde Cero</button>
+          <button type="button" class="tab" id="tabPromo" data-modo="promo">🔑 Promocional / Llavero</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="concepto">Concepto / Producto</label>
+            <input type="text" id="concepto" placeholder="Ej. Cuadro MDF / Llavero">
+          </div>
+          <div class="form-group">
+            <label for="cantidad">Cantidad (piezas)</label>
+            <input type="number" id="cantidad" value="1" min="1">
+          </div>
+        </div>
+
+        <!-- MODO 1: PIEZA DESDE CERO -->
+        <div id="seccionCero">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="materialCero">Material principal</label>
+              <select id="materialCero">
+                <option value="17">MDF 3mm (Estándar - $17)</option>
+                <option value="8">MDF Pieza chica ($8)</option>
+                <option value="33">MDF Pieza grande ($33)</option>
+                <option value="65">Acrílico 3mm ($65)</option>
+                <option value="45">Triplay / Madera natural ($45)</option>
+                <option value="0">Otro / Personalizado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="costoMaterial">Costo material total (<span class="curr-label">MXN</span>)</label>
+              <input type="number" id="costoMaterial" value="17" step="0.5">
+            </div>
+          </div>
+        </div>
+
+        <!-- MODO 2: PROMOCIONAL / LLAVERO -->
+        <div id="seccionPromo" class="hidden">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="insumoPromo">Insumo base (Catálogo)</label>
+              <select id="insumoPromo">
+                <option value="3.80" data-herraje="0.92">Llavero Madera Circular ($3.80)</option>
+                <option value="9.10" data-herraje="0.92">Llavero Madera 3.17x5cm ($9.10)</option>
+                <option value="6.50" data-herraje="1.90">Llavero Metálico Circular/Huesito ($6.50)</option>
+                <option value="7.10" data-herraje="0.92">Llavero Cuero 4x6cm ($7.10)</option>
+                <option value="8.20" data-herraje="0">Paño Microfibra 25x25cm ($8.20)</option>
+                <option value="19.00" data-herraje="0">Destapador Magnético ($19.00)</option>
+                <option value="38.00" data-herraje="0">Libreta 21x14cm ($38.00)</option>
+                <option value="0" data-herraje="0">Otro insumo manual</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="costoUnitarioPromo">Costo unitario insumo (<span class="curr-label">MXN</span>)</label>
+              <input type="number" id="costoUnitarioPromo" value="3.80" step="0.1">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="segundoDiseno">Extra 2do diseño / cara (<span class="curr-label">MXN</span>)</label>
+              <input type="number" id="segundoDiseno" value="0" step="1">
+            </div>
+            <div class="form-group">
+              <label for="herrajePromo">Herraje / Argolla unitario</label>
+              <input type="number" id="herrajePromo" value="0.92" step="0.1">
+            </div>
+          </div>
+        </div>
+
+        <!-- PARÁMETROS LÁSER Y PRODUCCIÓN -->
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="minutosLaser">Minutos de Corte / Grabado</label>
+            <input type="number" id="minutosLaser" value="15" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label for="tarifaMinuto">Tarifa por minuto (<span class="curr-label">MXN</span>/min)</label>
+            <input type="number" id="tarifaMinuto" value="6" min="0" step="0.5">
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="pintura">Pintura / Barniz</label>
+            <input type="number" id="pintura" value="5" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label for="manoObra">Mano de obra</label>
+            <input type="number" id="manoObra" value="35" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label for="otrosCostos">Otros costos</label>
+            <input type="number" id="otrosCostos" value="0" min="0" step="1">
+          </div>
+        </div>
+
+        <!-- APARTADO DE MAYOREO -->
+        <div class="box-soft">
+          <div class="box-title">
+            <span>📦 Regla de Mayoreo</span>
+            <span id="badgeMayoreo" class="mayoreo-tag">Menudeo</span>
+          </div>
+          <div class="grid-3">
+            <div class="form-group no-margin">
+              <label for="margen">Margen base (%)</label>
+              <input type="number" id="margen" value="50" min="0" step="5">
+            </div>
+            <div class="form-group no-margin">
+              <label for="mayoreoMinPzas">A partir de (pzas)</label>
+              <input type="number" id="mayoreoMinPzas" value="10" min="2" step="1">
+            </div>
+            <div class="form-group no-margin">
+              <label for="mayoreoDescPct">Desc. mayoreo (%)</label>
+              <input type="number" id="mayoreoDescPct" value="15" min="0" max="90" step="1">
+            </div>
+          </div>
+        </div>
+
+        <!-- VISTA PREVIA DE PARTIDA -->
+        <div class="summary-box">
+          <div class="row-stat">
+            <span>Costo interno partida:</span>
+            <strong id="lblCostoInterno">$147.00</strong>
+          </div>
+          <div class="row-stat">
+            <span>Ganancia estimada partida:</span>
+            <span class="profit-badge" id="lblGanancia">+$73.50</span>
+          </div>
+          <div class="row-stat">
+            <span>Precio unitario:</span>
+            <strong id="lblPrecioUnitario">$220.50</strong>
+          </div>
+          <div class="row-stat total">
+            <span>Total partida:</span>
+            <span id="lblTotalPartida">$220.50</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnAgregarPartida">+ Agregar partida a la cotización</button>
+      </section>
+
+      <!-- PANEL DERECHO -->
+      <section class="card">
+        <h2>📄 Cotización Final</h2>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="nombreTaller">Nombre de tu Taller</label>
+            <input type="text" id="nombreTaller" value="Taller CNC Láser & Diseño">
+          </div>
+          <div class="form-group">
+            <label for="logoInput">Logo para el PDF</label>
+            <div class="logo-row">
+              <input type="file" id="logoInput" accept="image/*" class="file-input">
+              <img id="logoPreview" class="logo-preview hidden" alt="Logo">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="nombreCliente">Cliente</label>
+            <input type="text" id="nombreCliente" placeholder="Nombre del cliente">
+          </div>
+          <div class="form-group">
+            <label for="vigenciaDias">Vigencia (días)</label>
+            <input type="number" id="vigenciaDias" value="15" min="1">
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th>Cant.</th>
+              <th>P. Unit</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tablaPartidas">
+            <tr><td colspan="5" class="empty-row">Agrega partidas desde la izquierda</td></tr>
+          </tbody>
+        </table>
+
+        <!-- DESCUENTO E IVA -->
+        <div class="box-soft mt-12">
+          <div class="grid-2 mb-10">
+            <div class="form-group no-margin">
+              <label for="tipoDescuento">Tipo de descuento</label>
+              <select id="tipoDescuento">
+                <option value="pct">Porcentaje (%)</option>
+                <option value="monto">Monto fijo (<span class="curr-label">MXN</span>)</option>
+              </select>
+            </div>
+            <div class="form-group no-margin">
+              <label for="valorDescuento">Valor descuento</label>
+              <input type="number" id="valorDescuento" value="0" min="0" step="1">
+            </div>
+          </div>
+
+          <div class="switch-row no-margin">
+            <div class="switch-left">
+              <label class="switch">
+                <input type="checkbox" id="ivaSwitch">
+                <span class="slider"></span>
+              </label>
+              <span class="switch-label">Aplicar IVA</span>
+            </div>
+            <div class="iva-input-wrap">
+              <input type="number" id="ivaPorcentaje" value="16" min="0" max="100" step="0.5" class="iva-input">
+              <span class="iva-pct-sign">%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESUMEN FINAL -->
+        <div class="summary-box">
+          <div class="row-stat">
+            <span>Subtotal:</span>
+            <span id="lblSubtotal">$0.00</span>
+          </div>
+          <div class="row-stat">
+            <span>Descuento:</span>
+            <span id="lblDescuento">-$0.00</span>
+          </div>
+          <div class="row-stat">
+            <span>IVA (<span id="lblEtiquetaIvaPct">16</span>%):</span>
+            <span id="lblIva">$0.00</span>
+          </div>
+          <div class="row-stat total">
+            <span>TOTAL A PAGAR:</span>
+            <span id="lblGranTotal">$0.00 MXN</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notasPdf">Condiciones comerciales (PDF)</label>
+          <textarea id="notasPdf" rows="2">Cotización válida por 15 días. Se requiere 50% de anticipo para iniciar producción.</textarea>
+        </div>
+
+        <button type="button" class="btn btn-success" id="btnGenerarPdf">⬇️ Descargar Cotización en PDF</button>
+        <button type="button" class="btn btn-outline" id="btnLimpiarTodo">🗑️ Nueva cotización (Limpiar)</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DE DONACIONES ("REGÁLAME PARA UN CAFÉ") -->
+  <div id="coffeeModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>☕ ¡Apoya el canal TecnoChinPedro!</h3>
+        <button type="button" class="modal-close" id="btnCerrarCafe">✕</button>
+      </div>
+      <p class="modal-text">
+        Esta herramienta es gratuita para la comunidad. Si te ahorra tiempo en tu taller y quieres invitarme un café para seguir creando más proyectos y tutoriales, puedes hacerlo por PayPal o Mercado Pago:
+      </p>
+
+      <div class="donate-links">
+        <a id="linkPaypal" href="#" target="_blank" rel="noopener noreferrer" class="donate-btn paypal">
+          💙 Donar con PayPal
+        </a>
+        <a id="linkMercadoPago" href="#" target="_blank" rel="noopener noreferrer" class="donate-btn mp">
+          🤝 Donar con Mercado Pago
+        </a>
+      </div>
+
+      <p class="modal-footnote">¡Gracias por ver, comentar y suscribirte al canal!</p>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <span>Herramienta gratuita creada por <strong>TecnoChinPedro</strong></span>
+    <div class="footer-links">
+      <button type="button" class="link-coffee-footer" id="btnFooterCafe">☕ Regálame para un café</button>
+      <span>•</span>
+      <a href="https://www.youtube.com/@TecnoChinPedro" target="_blank" rel="noopener noreferrer">
+        youtube.com/@TecnoChinPedro
+      </a>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
