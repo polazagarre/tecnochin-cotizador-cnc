@@ -3,8 +3,7 @@
 // =========================================================================
 
 const APP_CONFIG = {
-  // 1. Pega aquí los datos de tu proyecto gratuito de Supabase (Project Settings -> API)
-  // Mientras estén vacíos, la app funcionará en "Modo Demo Local" con el usuario de prueba de abajo.
+  // 1. Pega aquí los datos de tu proyecto gratuito de Supabase (Data API / API Keys)
   supabaseUrl: "https://iimwgdkdnvzfduheasey.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlpbXdnZGtkbnZ6ZmR1aGVhc2V5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTA1MjcsImV4cCI6MjExMTg4NjUyN30.ILQYmgYnDzh9dTZp8sLKNn2pD0e_5RLuKp6PIGBIdFM",
 

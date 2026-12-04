@@ -155,15 +155,15 @@ function aplicarInsumoPromo() {
 }
 
 function calcularPartidaActual() {
-  const cantidad = Math.max(1, parseFloat(document.getElementById('cantidad').value) || 1);
-  const minutos = parseFloat(document.getElementById('minutosLaser').value) || 0;
-  const tarifaMin = parseFloat(document.getElementById('tarifaMinuto').value) || 0;
-  const pintura = parseFloat(document.getElementById('pintura').value) || 0;
-  const manoObra = parseFloat(document.getElementById('manoObra').value) || 0;
-  const otros = parseFloat(document.getElementById('otrosCostos').value) || 0;
-  const margen = parseFloat(document.getElementById('margen').value) || 0;
+  const cantidad = Math.max(1, parseInt(document.getElementById('cantidad').value, 10) || 1);
+  const minutos = Math.max(0, parseFloat(document.getElementById('minutosLaser').value) || 0);
+  const tarifaMin = Math.max(0, parseFloat(document.getElementById('tarifaMinuto').value) || 0);
+  const pintura = Math.max(0, parseFloat(document.getElementById('pintura').value) || 0);
+  const manoObra = Math.max(0, parseFloat(document.getElementById('manoObra').value) || 0);
+  const otros = Math.max(0, parseFloat(document.getElementById('otrosCostos').value) || 0);
+  const utilidadPct = Math.max(0, parseFloat(document.getElementById('margen').value) || 0);
 
-  const minMayoreo = Math.max(2, parseInt(document.getElementById('mayoreoMinPzas').value) || 10);
+  const minMayoreo = Math.max(2, parseInt(document.getElementById('mayoreoMinPzas').value, 10) || 10);
   const descMayoreoPct = Math.min(90, Math.max(0, parseFloat(document.getElementById('mayoreoDescPct').value) || 0));
   const aplicaMayoreo = cantidad >= minMayoreo;
 
@@ -171,18 +171,21 @@ function calcularPartidaActual() {
   badge.textContent = aplicaMayoreo ? `Mayoreo (-${descMayoreoPct}%)` : 'Menudeo';
   badge.classList.toggle('activo', aplicaMayoreo);
 
+  const costoLaserTotal = minutos * tarifaMin * cantidad;
   let costoBase = 0;
+
   if (modoActual === 'cero') {
-    const matTotal = parseFloat(document.getElementById('costoMaterial').value) || 0;
-    costoBase = matTotal + (minutos * tarifaMin) + pintura + manoObra + otros;
+    const matTotal = Math.max(0, parseFloat(document.getElementById('costoMaterial').value) || 0);
+    costoBase = matTotal + costoLaserTotal + pintura + manoObra + otros;
   } else {
-    const unitInsumo = parseFloat(document.getElementById('costoUnitarioPromo').value) || 0;
-    const herraje = parseFloat(document.getElementById('herrajePromo').value) || 0;
-    const segundoDiseno = parseFloat(document.getElementById('segundoDiseno').value) || 0;
-    costoBase = ((unitInsumo + herraje) * cantidad) + segundoDiseno + (minutos * tarifaMin) + pintura + manoObra + otros;
+    const unitInsumo = Math.max(0, parseFloat(document.getElementById('costoUnitarioPromo').value) || 0);
+    const herraje = Math.max(0, parseFloat(document.getElementById('herrajePromo').value) || 0);
+    const segundoDiseno = Math.max(0, parseFloat(document.getElementById('segundoDiseno').value) || 0);
+    const costoUnitarioTotal = unitInsumo + herraje + segundoDiseno + (minutos * tarifaMin);
+    costoBase = (costoUnitarioTotal * cantidad) + pintura + manoObra + otros;
   }
 
-  let precioVentaTotal = costoBase * (1 + (margen / 100));
+  let precioVentaTotal = costoBase * (1 + (utilidadPct / 100));
   if (aplicaMayoreo) {
     precioVentaTotal = precioVentaTotal * (1 - (descMayoreoPct / 100));
   }
@@ -210,8 +213,8 @@ function agregarPartida() {
       ? document.getElementById('materialCero').selectedOptions[0].text.split('(')[0].trim()
       : document.getElementById('insumoPromo').selectedOptions[0].text.split('(')[0].trim();
   }
-  const cantidad = Math.max(1, parseInt(document.getElementById('cantidad').value) || 1);
-  const minMayoreo = Math.max(2, parseInt(document.getElementById('mayoreoMinPzas').value) || 10);
+  const cantidad = Math.max(1, parseInt(document.getElementById('cantidad').value, 10) || 1);
+  const minMayoreo = Math.max(2, parseInt(document.getElementById('mayoreoMinPzas').value, 10) || 10);
   const etiqueta = cantidad >= minMayoreo ? `${nombre} (Mayoreo)` : nombre;
 
   partidas.push({
