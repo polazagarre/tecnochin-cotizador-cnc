@@ -337,11 +337,12 @@ function generarPDF() {
     body: rows,
     theme: 'striped',
     headStyles: { fillColor: [30, 41, 59] },
-    columnStyles: {
-      1: { halign: 'center' },
-      2: { halign: 'right' },
-      3: { halign: 'right' }
-    }
+   columnStyles: {
+  0: { cellWidth: 'auto' },
+  1: { cellWidth: 24, halign: 'center' },
+  2: { cellWidth: 36, halign: 'right' },
+  3: { cellWidth: 36, halign: 'right' }
+}
   });
 
   let y = doc.lastAutoTable.finalY + 10;
